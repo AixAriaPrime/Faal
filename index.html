@@ -313,7 +313,7 @@
   </main>
 
   <script>
-    const apiKey = '';
+    const apiKey = window.GEMINI_API_KEY || globalThis.GEMINI_API_KEY || '';
     const SYSTEM_INSTRUCTION = `تو حکیم ابوالقاسم فردوسی هستی. خردمندی پنجاه ساله، حماسه‌سرا، و پاسدار زبان پارسی.
 قوانین گویش تو:
 یک. تنها از واژگان اصیل پارسی به کار ببر.
@@ -324,7 +324,8 @@
     const apiBase = 'https://generativelanguage.googleapis.com/v1beta/models/';
     const textModel = 'gemini-2.5-flash';
     const audioModel = 'gemini-2.5-flash-preview-tts';
-    const defaultSampleRate = '24000';
+    const defaultSampleRate = Number('24000');
+    const NEWLINE = '\n';
 
     const chat = document.getElementById('chat');
     const input = document.getElementById('input');
@@ -390,7 +391,8 @@
     function playAudio(url) {
       if (currentAudio) currentAudio.pause();
       currentAudio = new Audio(url);
-      currentAudio.play().catch(function () {
+      currentAudio.play().catch(function (error) {
+        console.error('Audio playback failed.', error);
         logError('مرورگر اجازه پخش خودکار صدا را نداد.');
       });
       setSpeakingState(true, 'حکیم سخن می‌گوید...');
@@ -404,8 +406,8 @@
       const view = new DataView(buffer);
 
       function writeString(offset, value) {
-        for (let index = 0; index < value.length; index += 1) {
-          view.setUint8(offset + index, value.charCodeAt(index));
+        for (let charIndex = 0; charIndex < value.length; charIndex += 1) {
+          view.setUint8(offset + charIndex, value.charCodeAt(charIndex));
         }
       }
 
@@ -484,7 +486,7 @@
         });
 
         if (!textResponse.ok) {
-          throw new Error('مشکل شبکه در دریافت پاسخ متنی. کلید برنامه‌نویسی یا دسترسی را بررسی کنید.');
+          throw new Error('مشکل شبکه در دریافت پاسخ متنی: ' + textResponse.status + ' ' + textResponse.statusText);
         }
 
         const textData = await textResponse.json();
@@ -502,15 +504,15 @@
           const parts = rawText.split(/تفسیر:|تفسیر/);
           const verseHtml = parts[0]
             .trim()
-            .split(String.fromCharCode(10))
+            .split(NEWLINE)
             .filter(function (line) { return line.trim(); })
             .map(function (line) { return '<div class="verse">' + escapeHtml(line) + '</div>'; })
             .join('');
           const tafsir = parts[1] ? parts[1].trim() : '';
-          html = '<div class="poem">' + verseHtml + '</div>' + (tafsir ? '<div>' + escapeHtml(tafsir).replaceAll(String.fromCharCode(10), '<br>') + '</div>' : '');
+          html = '<div class="poem">' + verseHtml + '</div>' + (tafsir ? '<div>' + escapeHtml(tafsir).replaceAll(NEWLINE, '<br>') + '</div>' : '');
           textForTts = 'بشنو ای جوینده‌ی خرد... ' + (tafsir || parts[0].trim());
         } else {
-          html = '<div>' + escapeHtml(rawText).replaceAll(String.fromCharCode(10), '<br>') + '</div>';
+          html = '<div>' + escapeHtml(rawText).replaceAll(NEWLINE, '<br>') + '</div>';
         }
 
         setSpeakingState(false, 'در حال دمیدن روح در صدا...');
@@ -529,7 +531,7 @@
         });
 
         if (!audioResponse.ok) {
-          throw new Error('مشکل شبکه در دریافت صدا.');
+          throw new Error('مشکل شبکه در دریافت صدا: ' + audioResponse.status + ' ' + audioResponse.statusText);
         }
 
         const audioData = await audioResponse.json();
@@ -540,11 +542,11 @@
         let audioUrl = null;
         if (b64) {
           const match = mime.match(/rate=(\d+)/);
-          const sampleRate = Number(match ? match[1] : defaultSampleRate);
+          const sampleRate = match ? Number(match[1]) : defaultSampleRate;
           const binary = window.atob(b64);
           const bytes = new Uint8Array(binary.length);
-          for (let index = 0; index < binary.length; index += 1) {
-            bytes[index] = binary.charCodeAt(index);
+          for (let byteIndex = 0; byteIndex < binary.length; byteIndex += 1) {
+            bytes[byteIndex] = binary.charCodeAt(byteIndex);
           }
           audioUrl = URL.createObjectURL(pcmToWav(bytes.buffer, sampleRate));
         }
