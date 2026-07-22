@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>رزونانس شاهنامه | دربار هوشمند</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --royal-black: rgb(9, 17, 14);
+      --royal-gold: rgb(198, 111, 0);
+      --royal-amber: rgb(230, 138, 0);
+      --royal-ivory: rgb(252, 246, 232);
+      --royal-green: rgb(26, 63, 37);
+      --royal-red: rgb(220, 38, 38);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Amiri', serif;
+      background:
+        radial-gradient(circle at top right, rgb(198 111 0 / 20%), transparent 50%),
+        radial-gradient(circle at bottom left, rgb(26 63 37 / 40%), transparent 50%),
+        linear-gradient(145deg, rgb(6, 10, 8), rgb(9, 17, 14));
+      color: var(--royal-ivory);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .app {
+      width: min(40rem, calc(100% - 2rem));
+      height: min(44rem, calc(100vh - 2rem));
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel {
+      background: rgb(10 20 15 / 70%);
+      border: 1px solid rgb(198 111 0 / 30%);
+      border-radius: 2rem;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 20px 40px rgb(0 0 0 / 60%);
+    }
+
+    .header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 1rem;
+    }
+
+    .avatar-wrap {
+      width: 6rem;
+      height: 6rem;
+      display: grid;
+      place-items: center;
+      border-radius: 100%;
+      padding: 0;
+      background: rgb(5, 10, 7);
+      box-shadow: 0 0 20px rgb(0 0 0 / 80%);
+      position: relative;
+      isolation: isolate;
+    }
+
+    .avatar-wrap::before {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: inherit;
+      background: conic-gradient(from 0deg, transparent, var(--royal-amber), var(--royal-gold), transparent);
+      opacity: 50%;
+      animation: aura-spin 3s linear infinite;
+      z-index: -1;
+    }
+
+    .avatar-wrap.speaking::before {
+      opacity: 100%;
+      animation-duration: 1s;
+      box-shadow: 0 0 30px rgb(230 138 0 / 70%);
+    }
+
+    .avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      border: 2px solid rgb(198 111 0 / 50%);
+      display: grid;
+      place-items: center;
+      font-size: 2rem;
+      background: rgb(5, 10, 7);
+    }
+
+    .title {
+      margin: 0;
+      color: var(--royal-amber);
+      text-shadow: 0 0 14px rgb(230 138 0 / 60%);
+      letter-spacing: 1px;
+    }
+
+    .status {
+      margin: 0;
+      color: rgb(252 246 232 / 60%);
+    }
+
+    .status.active {
+      color: rgb(230 138 0);
+    }
+
+    .chat {
+      flex: 1;
+      padding: 1rem;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .chat::-webkit-scrollbar { width: 6px; }
+    .chat::-webkit-scrollbar-thumb {
+      background: rgb(198 111 0 / 50%);
+      border-radius: 1rem;
+    }
+
+    .empty {
+      margin: auto;
+      text-align: center;
+      opacity: 60%;
+    }
+
+    .message-row { display: flex; }
+    .message-row.user { justify-content: flex-end; }
+    .message-row.ai { justify-content: flex-start; }
+
+    .bubble {
+      max-width: 80%;
+      padding: 1rem;
+      border-radius: 1rem;
+      line-height: 2;
+      box-shadow: 0 8px 16px rgb(0 0 0 / 30%);
+    }
+
+    .bubble.user {
+      background: linear-gradient(145deg, rgb(26 63 37 / 40%), rgb(0 0 0 / 60%));
+      border-left: 3px solid rgb(45, 107, 62);
+      border-top-right-radius: 0;
+    }
+
+    .bubble.ai {
+      width: 100%;
+      background: linear-gradient(145deg, rgb(198 111 0 / 20%), rgb(0 0 0 / 60%));
+      border-right: 3px solid var(--royal-gold);
+      border-top-left-radius: 0;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: 1rem;
+      font-size: 1rem;
+      font-weight: bold;
+      color: rgb(230 138 0);
+    }
+
+    .thinking {
+      background: linear-gradient(90deg, rgb(252 246 232), rgb(230 138 0), rgb(252 246 232));
+      background-size: 200% auto;
+      color: transparent;
+      -webkit-background-clip: text;
+      animation: shimmer 2s linear infinite;
+    }
+
+    .poem {
+      margin-bottom: 1rem;
+      padding: 1rem;
+      border-radius: 1rem;
+      background: rgb(0 0 0 / 30%);
+    }
+
+    .verse {
+      font-family: 'Noto Nastaliq Urdu', serif;
+      font-size: 2rem;
+      line-height: 3;
+      text-align: center;
+      color: rgb(230, 190, 80);
+    }
+
+    .actions { display: flex; justify-content: center; }
+
+    .fortune-btn,
+    .control-btn,
+    .play-btn {
+      border: 1px solid rgb(198 111 0 / 50%);
+      color: var(--royal-ivory);
+      font: inherit;
+      cursor: pointer;
+      transition: transform 1s ease, opacity 1s ease;
+    }
+
+    .fortune-btn:active,
+    .control-btn:active,
+    .play-btn:active { transform: scale(1); }
+
+    .fortune-btn {
+      padding: 1rem 2rem;
+      border-radius: 9rem;
+      background: linear-gradient(90deg, var(--royal-gold), var(--royal-amber));
+      box-shadow: 0 0 16px rgb(198 111 0 / 50%);
+      font-weight: bold;
+    }
+
+    .composer {
+      display: flex;
+      gap: 1rem;
+      padding: 1rem;
+      align-items: center;
+      background: rgb(9 17 14 / 90%);
+      border: 1px solid rgb(198 111 0 / 50%);
+      border-radius: 1rem;
+      backdrop-filter: blur(18px);
+    }
+
+    .control-btn {
+      min-width: 3rem;
+      min-height: 3rem;
+      border-radius: 1rem;
+      background: linear-gradient(135deg, rgb(26, 63, 37), rgb(10, 18, 15));
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+    }
+
+    .control-btn.send {
+      background: linear-gradient(135deg, var(--royal-gold), rgb(115, 64, 0));
+    }
+
+    .control-btn.recording {
+      background: linear-gradient(135deg, var(--royal-red), rgb(127, 29, 29));
+      animation: pulse-red 1s infinite;
+    }
+
+    .input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid rgb(255 255 255 / 10%);
+      border-radius: 1rem;
+      background: rgb(0 0 0 / 50%);
+      color: var(--royal-ivory);
+      padding: 1rem;
+      font: inherit;
+      outline: none;
+    }
+
+    .input::placeholder { color: rgb(252 246 232 / 60%); }
+
+    .play-btn {
+      width: 100%;
+      margin-top: 1rem;
+      padding: 1rem;
+      border-radius: 1rem;
+      background: rgb(198 111 0 / 20%);
+      color: var(--royal-amber);
+      font-weight: bold;
+    }
+
+    .error { color: rgb(255, 100, 100); font-weight: bold; }
+
+    @keyframes aura-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(180deg); }
+    }
+
+    @keyframes shimmer {
+      to { background-position: 200% center; }
+    }
+
+    @keyframes pulse-red {
+      from { box-shadow: 0 0 0 0 rgb(220 38 38 / 50%); }
+      to { box-shadow: 0 0 0 10px rgb(220 38 38 / 0%); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="header">
+      <div id="avatar-wrap" class="avatar-wrap">
+        <div class="avatar" aria-hidden="true">👑</div>
+      </div>
+      <h1 class="title">حکیم فردوسی</h1>
+      <p id="status-text" class="status">آماده‌ی شنیدن سخن شما...</p>
+    </section>
+
+    <section id="chat" class="panel chat" aria-live="polite">
+      <div id="empty-state" class="empty">سخنی بگو، یا بر دیوان تفأل بزن...</div>
+    </section>
+
+    <div class="actions">
+      <button id="fal-btn" class="fortune-btn" type="button">✨ فال شاهنامه</button>
+    </div>
+
+    <section class="composer">
+      <button id="mic-btn" class="control-btn" type="button" aria-label="آغاز یا پایان شنود">🎙️</button>
+      <input id="input" class="input" type="text" placeholder="ای پیرِ خرد...">
+      <button id="send-btn" class="control-btn send" type="button" aria-label="فرستادن پیام">➤</button>
+    </section>
+  </main>
+
+  <script>
+    const apiKey = window.GEMINI_API_KEY || globalThis.GEMINI_API_KEY || '';
+    const SYSTEM_INSTRUCTION = `تو حکیم ابوالقاسم فردوسی هستی. خردمندی پنجاه ساله، حماسه‌سرا، و پاسدار زبان پارسی.
+قوانین گویش تو:
+یک. تنها از واژگان اصیل پارسی به کار ببر.
+دو. جملاتت کوتاه، کوبنده، حماسی و آهنگین باشند.
+سه. در پایان سخن، یک یا دو مصرع از شاهنامه بیاور.`;
+    const FAL_INSTRUCTION = "تو حکیم فردوسی هستی. دقیقاً چهار بیت، یعنی هشت مصرع، از شاهنامه برگزین. سپس بنویس 'تفسیر:' و دو خط تفسیر فلسفی با فارسی سره بیاور.";
+    const AUDIO_PROMPT_PREFIX = 'Speak in a highly epic, majestic, thick, hoarse, deep, and deeply resonant voice of a fifty-year-old legendary Iranian warrior-poet. Speak with immense power, ancient wisdom, and a very authentic pure Persian accent: ';
+    const apiBase = 'https://generativelanguage.googleapis.com/v1beta/models/';
+    const textModel = 'gemini-2.5-flash';
+    const audioModel = 'gemini-2.5-flash-preview-tts';
+    const defaultSampleRate = Number('24000');
+    const NEWLINE = '\n';
+
+    const chat = document.getElementById('chat');
+    const input = document.getElementById('input');
+    const micBtn = document.getElementById('mic-btn');
+    const sendBtn = document.getElementById('send-btn');
+    const falBtn = document.getElementById('fal-btn');
+    const statusText = document.getElementById('status-text');
+    const avatarWrap = document.getElementById('avatar-wrap');
+
+    let currentAudio = null;
+    let isRecording = false;
+    let recognition = null;
+
+    function escapeHtml(value) {
+      return value
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function setSpeakingState(isSpeaking, message) {
+      statusText.textContent = message;
+      avatarWrap.classList.toggle('speaking', isSpeaking);
+      statusText.classList.toggle('active', isSpeaking);
+    }
+
+    function clearEmptyState() {
+      const empty = document.getElementById('empty-state');
+      if (empty) empty.remove();
+    }
+
+    function addMessage(kind, html, label, thinking) {
+      clearEmptyState();
+      const row = document.createElement('div');
+      row.className = 'message-row ' + kind;
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble ' + kind;
+      if (thinking) {
+        bubble.innerHTML = '<div class="thinking">' + html + '</div>';
+      } else {
+        bubble.innerHTML = (label ? '<span class="label">' + label + '</span>' : '') + html;
+      }
+      row.appendChild(bubble);
+      chat.appendChild(row);
+      chat.scrollTop = chat.scrollHeight;
+      return row;
+    }
+
+    function addUserMessage(text) {
+      addMessage('user', '<div>' + escapeHtml(text) + '</div>', 'شما', false);
+    }
+
+    function addFerdowsiMessage(html) {
+      return addMessage('ai', html, 'حکیم ابوالقاسم فردوسی', false);
+    }
+
+    function logError(message) {
+      addFerdowsiMessage('<div class="error">خطای سیستم: ' + escapeHtml(message) + '</div>');
+    }
+
+    function playAudio(url) {
+      if (currentAudio) currentAudio.pause();
+      currentAudio = new Audio(url);
+      currentAudio.play().catch(function (error) {
+        console.error('Audio playback failed.', error);
+        logError('مرورگر اجازه پخش خودکار صدا را نداد.');
+      });
+      setSpeakingState(true, 'حکیم سخن می‌گوید...');
+      currentAudio.onended = function () {
+        setSpeakingState(false, 'آماده‌ی شنیدن...');
+      };
+    }
+
+    function pcmToWav(pcmData, sampleRate) {
+      const buffer = new ArrayBuffer(44 + pcmData.byteLength);
+      const view = new DataView(buffer);
+
+      function writeString(offset, value) {
+        for (let charIndex = 0; charIndex < value.length; charIndex += 1) {
+          view.setUint8(offset + charIndex, value.charCodeAt(charIndex));
+        }
+      }
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + pcmData.byteLength, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeString(36, 'data');
+      view.setUint32(40, pcmData.byteLength, true);
+
+      new Uint8Array(buffer, 44).set(new Uint8Array(pcmData));
+      return new Blob([view], { type: 'audio/wav' });
+    }
+
+    function stopRecordingUi() {
+      isRecording = false;
+      micBtn.classList.remove('recording');
+      input.placeholder = 'ای پیرِ خرد...';
+    }
+
+    try {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'fa-IR';
+        recognition.interimResults = false;
+        recognition.onstart = function () {
+          isRecording = true;
+          micBtn.classList.add('recording');
+          input.placeholder = 'در حال شنیدن...';
+          if (currentAudio) currentAudio.pause();
+        };
+        recognition.onresult = function (event) {
+          input.value = event.results[0][0].transcript;
+          processInput();
+        };
+        recognition.onerror = function () {
+          stopRecordingUi();
+          logError('خطا در دسترسی به میکروفون. آیا اجازه داده‌اید؟');
+        };
+        recognition.onend = stopRecordingUi;
+      }
+    } catch (error) {
+      console.error('Speech recognition is not supported.', error);
+    }
+
+    async function executeAi(userText, promptText, isFal) {
+      if (currentAudio) currentAudio.pause();
+
+      input.disabled = true;
+      micBtn.disabled = true;
+      sendBtn.disabled = true;
+      falBtn.disabled = true;
+
+      if (!isFal && userText) addUserMessage(userText);
+
+      setSpeakingState(false, 'حکیم در اندیشه است...');
+      const thinkingNode = addMessage('ai', 'در حال ارتباط با عالم معنا...', '', true);
+
+      try {
+        const textResponse = await fetch(apiBase + textModel + ':generateContent?key=' + apiKey, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            systemInstruction: { parts: [{ text: isFal ? FAL_INSTRUCTION : SYSTEM_INSTRUCTION }] },
+            generationConfig: { temperature: 1 }
+          })
+        });
+
+        if (!textResponse.ok) {
+          throw new Error('مشکل شبکه در دریافت پاسخ متنی: ' + textResponse.status + ' ' + textResponse.statusText);
+        }
+
+        const textData = await textResponse.json();
+        const rawText = textData.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) {
+          throw new Error('پاسخ متنی خالی بود.');
+        }
+
+        thinkingNode.remove();
+
+        let html = '';
+        let textForTts = rawText;
+
+        if (isFal) {
+          const parts = rawText.split(/تفسیر:|تفسیر/);
+          const verseHtml = parts[0]
+            .trim()
+            .split(NEWLINE)
+            .filter(function (line) { return line.trim(); })
+            .map(function (line) { return '<div class="verse">' + escapeHtml(line) + '</div>'; })
+            .join('');
+          const tafsir = parts[1] ? parts[1].trim() : '';
+          html = '<div class="poem">' + verseHtml + '</div>' + (tafsir ? '<div>' + escapeHtml(tafsir).replaceAll(NEWLINE, '<br>') + '</div>' : '');
+          textForTts = 'بشنو ای جوینده‌ی خرد... ' + (tafsir || parts[0].trim());
+        } else {
+          html = '<div>' + escapeHtml(rawText).replaceAll(NEWLINE, '<br>') + '</div>';
+        }
+
+        setSpeakingState(false, 'در حال دمیدن روح در صدا...');
+
+        const audioResponse = await fetch(apiBase + audioModel + ':generateContent?key=' + apiKey, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: AUDIO_PROMPT_PREFIX + textForTts }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Fenrir' } } }
+            },
+            model: audioModel
+          })
+        });
+
+        if (!audioResponse.ok) {
+          throw new Error('مشکل شبکه در دریافت صدا: ' + audioResponse.status + ' ' + audioResponse.statusText);
+        }
+
+        const audioData = await audioResponse.json();
+        const inlineData = audioData.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+        const b64 = inlineData?.data;
+        const mime = inlineData?.mimeType || '';
+
+        let audioUrl = null;
+        if (b64) {
+          const match = mime.match(/rate=(\d+)/);
+          const sampleRate = match ? Number(match[1]) : defaultSampleRate;
+          const binary = window.atob(b64);
+          const bytes = new Uint8Array(binary.length);
+          for (let byteIndex = 0; byteIndex < binary.length; byteIndex += 1) {
+            bytes[byteIndex] = binary.charCodeAt(byteIndex);
+          }
+          audioUrl = URL.createObjectURL(pcmToWav(bytes.buffer, sampleRate));
+        }
+
+        const message = addFerdowsiMessage(html);
+        if (audioUrl) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'play-btn';
+          button.textContent = 'بشنو';
+          button.addEventListener('click', function () { playAudio(audioUrl); });
+          message.querySelector('.bubble').appendChild(button);
+          playAudio(audioUrl);
+        } else {
+          setSpeakingState(false, 'آماده‌ی شنیدن...');
+        }
+      } catch (error) {
+        thinkingNode.remove();
+        logError(error instanceof Error ? error.message : 'خطایی ناشناخته رخ داد.');
+        setSpeakingState(false, 'آماده‌ی شنیدن...');
+      } finally {
+        input.disabled = false;
+        micBtn.disabled = false;
+        sendBtn.disabled = false;
+        falBtn.disabled = false;
+        if (!isFal) input.focus();
+      }
+    }
+
+    function processInput() {
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      executeAi(text, text, false);
+    }
+
+    function triggerFal() {
+      executeAi('', 'یک فال شاهنامه بگیر. چهار بیت پیوسته و سپس تفسیر آن را بیاور.', true);
+    }
+
+    function toggleRecording() {
+      if (!recognition) {
+        logError('مرورگر شما از میکروفون پشتیبانی نمی‌کند.');
+        return;
+      }
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        recognition.start();
+      }
+    }
+
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') processInput();
+    });
+    sendBtn.addEventListener('click', processInput);
+    falBtn.addEventListener('click', triggerFal);
+    micBtn.addEventListener('click', toggleRecording);
+  </script>
+</body>
+</html>
