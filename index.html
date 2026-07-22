@@ -201,7 +201,7 @@
       color: var(--royal-ivory);
       font: inherit;
       cursor: pointer;
-      transition: transform 1s ease, opacity 1s ease;
+      transition: transform 200ms ease, opacity 200ms ease;
     }
 
     .fortune-btn:active,
@@ -346,15 +346,6 @@
     let isRecording = false;
     let recognition = null;
 
-    function escapeHtml(value) {
-      return value
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
-    }
-
     function setSpeakingState(isSpeaking, message) {
       statusText.textContent = message;
       avatarWrap.classList.toggle('speaking', isSpeaking);
@@ -445,7 +436,7 @@
     }
 
     function playAudio(url) {
-      const shouldRevokeUrl = Boolean(currentAudioUrl && currentAudioUrl !== url);
+      const shouldRevokeUrl = currentAudioUrl && currentAudioUrl !== url;
       stopCurrentAudio(shouldRevokeUrl);
       currentAudioUrl = url;
       currentAudio = new Audio(url);
@@ -534,7 +525,7 @@
       if (!isFal && userText) addUserMessage(userText);
 
       setSpeakingState(false, 'حکیم در اندیشه است...');
-      const thinkingNode = addMessage('ai', 'در حال ارتباط با عالم معنا...', '', true);
+      const thinkingRow = addMessage('ai', 'در حال ارتباط با عالم معنا...', '', true);
 
       try {
         if (!apiKey.trim()) {
@@ -561,7 +552,7 @@
           throw new Error('پاسخ متنی خالی بود.');
         }
 
-        thinkingNode.remove();
+        thinkingRow.remove();
 
         const content = document.createElement('div');
         let textForTts = rawText;
@@ -633,7 +624,7 @@
           setSpeakingState(false, 'آماده‌ی شنیدن...');
         }
       } catch (error) {
-        thinkingNode.remove();
+        thinkingRow.remove();
         logError(error instanceof Error ? error.message : 'خطایی ناشناخته رخ داد.');
         setSpeakingState(false, 'آماده‌ی شنیدن...');
       } finally {
