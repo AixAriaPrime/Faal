@@ -324,7 +324,8 @@
     const apiBase = 'https://generativelanguage.googleapis.com/v1beta/models/';
     const textModel = 'gemini-2.5-flash';
     const audioModel = 'gemini-2.5-flash-preview-tts';
-    const defaultSampleRate = Number('24000');
+    const defaultSampleRate = 24000;
+    const GENERATION_TEMPERATURE = 1;
     const NEWLINE = '\n';
 
     const chat = document.getElementById('chat');
@@ -336,6 +337,7 @@
     const avatarWrap = document.getElementById('avatar-wrap');
 
     let currentAudio = null;
+    let currentAudioUrl = null;
     let isRecording = false;
     let recognition = null;
 
@@ -388,8 +390,23 @@
       addFerdowsiMessage('<div class="error">خطای سیستم: ' + escapeHtml(message) + '</div>');
     }
 
+    function stopCurrentAudio(shouldRevoke) {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.onended = null;
+        currentAudio.src = '';
+        currentAudio = null;
+      }
+
+      if (shouldRevoke && currentAudioUrl) {
+        URL.revokeObjectURL(currentAudioUrl);
+        currentAudioUrl = null;
+      }
+    }
+
     function playAudio(url) {
-      if (currentAudio) currentAudio.pause();
+      stopCurrentAudio(currentAudioUrl && currentAudioUrl !== url);
+      currentAudioUrl = url;
       currentAudio = new Audio(url);
       currentAudio.play().catch(function (error) {
         console.error('Audio playback failed.', error);
@@ -400,6 +417,10 @@
         setSpeakingState(false, 'آماده‌ی شنیدن...');
       };
     }
+
+    window.addEventListener('beforeunload', function () {
+      stopCurrentAudio(true);
+    });
 
     function pcmToWav(pcmData, sampleRate) {
       const buffer = new ArrayBuffer(44 + pcmData.byteLength);
@@ -445,7 +466,7 @@
           isRecording = true;
           micBtn.classList.add('recording');
           input.placeholder = 'در حال شنیدن...';
-          if (currentAudio) currentAudio.pause();
+          stopCurrentAudio(false);
         };
         recognition.onresult = function (event) {
           input.value = event.results[0][0].transcript;
@@ -462,7 +483,7 @@
     }
 
     async function executeAi(userText, promptText, isFal) {
-      if (currentAudio) currentAudio.pause();
+      stopCurrentAudio(false);
 
       input.disabled = true;
       micBtn.disabled = true;
@@ -475,13 +496,17 @@
       const thinkingNode = addMessage('ai', 'در حال ارتباط با عالم معنا...', '', true);
 
       try {
+        if (!apiKey.trim()) {
+          throw new Error('برای کار با این صفحه باید window.GEMINI_API_KEY را تنظیم کنید.');
+        }
+
         const textResponse = await fetch(apiBase + textModel + ':generateContent?key=' + apiKey, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts: [{ text: promptText }] }],
             systemInstruction: { parts: [{ text: isFal ? FAL_INSTRUCTION : SYSTEM_INSTRUCTION }] },
-            generationConfig: { temperature: 1 }
+            generationConfig: { temperature: GENERATION_TEMPERATURE }
           })
         });
 
