@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>رزونانس شاهنامه | دربار هوشمند</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind not needed: styles are defined locally. -->
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -307,7 +307,7 @@
 
     <section class="composer">
       <button id="mic-btn" class="control-btn" type="button" aria-label="آغاز یا پایان شنود">🎙️</button>
-      <input id="input" class="input" type="text" placeholder="ای پیرِ خرد...">
+      <input id="input" class="input" type="text" placeholder="ای پیرِ خرد..." aria-label="نوشتن پیام">
       <button id="send-btn" class="control-btn send" type="button" aria-label="فرستادن پیام">➤</button>
     </section>
   </main>
@@ -463,6 +463,10 @@
 
     async function executeAi(userText, promptText, isFal) {
       if (currentAudio) currentAudio.pause();
+      if (!apiKey) {
+        logError('کلید GEMINI_API_KEY تنظیم نشده است.');
+        return;
+      }
 
       input.disabled = true;
       micBtn.disabled = true;
@@ -592,10 +596,16 @@
         logError('مرورگر شما از میکروفون پشتیبانی نمی‌کند.');
         return;
       }
-      if (isRecording) {
-        recognition.stop();
-      } else {
-        recognition.start();
+      try {
+        if (isRecording) {
+          recognition.stop();
+        } else {
+          recognition.start();
+        }
+      } catch (error) {
+        stopRecordingUi();
+        console.error('Speech recognition start/stop failed.', error);
+        logError('آغاز یا پایان شنود با شکست روبه‌رو شد.');
       }
     }
 
