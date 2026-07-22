@@ -274,7 +274,7 @@
 
     @keyframes aura-spin {
       from { transform: rotate(0deg); }
-      to { transform: rotate(180deg); }
+      to { transform: rotate(360deg); }
     }
 
     @keyframes shimmer {
@@ -312,6 +312,11 @@
     </section>
   </main>
 
+  <!--
+    Development setup:
+    set window.GEMINI_API_KEY before using this page, for example from the browser console.
+    This client-side demo should not be used with a production secret.
+  -->
   <script>
     const apiKey = window.GEMINI_API_KEY || globalThis.GEMINI_API_KEY || '';
     const SYSTEM_INSTRUCTION = `تو حکیم ابوالقاسم فردوسی هستی. خردمندی پنجاه ساله، حماسه‌سرا، و پاسدار زبان پارسی.
@@ -361,16 +366,46 @@
       if (empty) empty.remove();
     }
 
-    function addMessage(kind, html, label, thinking) {
+    function appendTextWithBreaks(container, text) {
+      text.split(NEWLINE).forEach(function (line, lineIndex) {
+        if (lineIndex > 0) container.appendChild(document.createElement('br'));
+        container.appendChild(document.createTextNode(line));
+      });
+    }
+
+    function buildVerseContent(lines) {
+      const poem = document.createElement('div');
+      poem.className = 'poem';
+
+      lines.forEach(function (line) {
+        const verse = document.createElement('div');
+        verse.className = 'verse';
+        verse.textContent = line;
+        poem.appendChild(verse);
+      });
+
+      return poem;
+    }
+
+    function addMessage(kind, content, label, thinking) {
       clearEmptyState();
       const row = document.createElement('div');
       row.className = 'message-row ' + kind;
       const bubble = document.createElement('div');
       bubble.className = 'bubble ' + kind;
+      if (label) {
+        const labelNode = document.createElement('span');
+        labelNode.className = 'label';
+        labelNode.textContent = label;
+        bubble.appendChild(labelNode);
+      }
       if (thinking) {
-        bubble.innerHTML = '<div class="thinking">' + html + '</div>';
+        const thinkingNode = document.createElement('div');
+        thinkingNode.className = 'thinking';
+        thinkingNode.textContent = content;
+        bubble.appendChild(thinkingNode);
       } else {
-        bubble.innerHTML = (label ? '<span class="label">' + label + '</span>' : '') + html;
+        bubble.appendChild(content);
       }
       row.appendChild(bubble);
       chat.appendChild(row);
@@ -379,15 +414,20 @@
     }
 
     function addUserMessage(text) {
-      addMessage('user', '<div>' + escapeHtml(text) + '</div>', 'شما', false);
+      const content = document.createElement('div');
+      content.textContent = text;
+      addMessage('user', content, 'شما', false);
     }
 
-    function addFerdowsiMessage(html) {
-      return addMessage('ai', html, 'حکیم ابوالقاسم فردوسی', false);
+    function addFerdowsiMessage(content) {
+      return addMessage('ai', content, 'حکیم ابوالقاسم فردوسی', false);
     }
 
     function logError(message) {
-      addFerdowsiMessage('<div class="error">خطای سیستم: ' + escapeHtml(message) + '</div>');
+      const content = document.createElement('div');
+      content.className = 'error';
+      content.textContent = 'خطای سیستم: ' + message;
+      addFerdowsiMessage(content);
     }
 
     function stopCurrentAudio(shouldRevoke) {
@@ -405,7 +445,8 @@
     }
 
     function playAudio(url) {
-      stopCurrentAudio(currentAudioUrl && currentAudioUrl !== url);
+      const shouldRevokeUrl = Boolean(currentAudioUrl && currentAudioUrl !== url);
+      stopCurrentAudio(shouldRevokeUrl);
       currentAudioUrl = url;
       currentAudio = new Audio(url);
       currentAudio.play().catch(function (error) {
@@ -522,22 +563,25 @@
 
         thinkingNode.remove();
 
-        let html = '';
+        const content = document.createElement('div');
         let textForTts = rawText;
 
         if (isFal) {
           const parts = rawText.split(/تفسیر:|تفسیر/);
-          const verseHtml = parts[0]
+          const verses = parts[0]
             .trim()
             .split(NEWLINE)
-            .filter(function (line) { return line.trim(); })
-            .map(function (line) { return '<div class="verse">' + escapeHtml(line) + '</div>'; })
-            .join('');
+            .filter(function (line) { return line.trim(); });
+          content.appendChild(buildVerseContent(verses));
           const tafsir = parts[1] ? parts[1].trim() : '';
-          html = '<div class="poem">' + verseHtml + '</div>' + (tafsir ? '<div>' + escapeHtml(tafsir).replaceAll(NEWLINE, '<br>') + '</div>' : '');
+          if (tafsir) {
+            const tafsirNode = document.createElement('div');
+            appendTextWithBreaks(tafsirNode, tafsir);
+            content.appendChild(tafsirNode);
+          }
           textForTts = 'بشنو ای جوینده‌ی خرد... ' + (tafsir || parts[0].trim());
         } else {
-          html = '<div>' + escapeHtml(rawText).replaceAll(NEWLINE, '<br>') + '</div>';
+          appendTextWithBreaks(content, rawText);
         }
 
         setSpeakingState(false, 'در حال دمیدن روح در صدا...');
@@ -576,7 +620,7 @@
           audioUrl = URL.createObjectURL(pcmToWav(bytes.buffer, sampleRate));
         }
 
-        const message = addFerdowsiMessage(html);
+        const message = addFerdowsiMessage(content);
         if (audioUrl) {
           const button = document.createElement('button');
           button.type = 'button';
